@@ -12,12 +12,13 @@ class TimeServer:
 
     def run(self):
         print('Szerver elindítva...')
-        self.conn, addr = self.s.accept()
-        print(f'Csatlakozott: {addr}')
-
-        # Időküldés a kliensnek
         while True:
-            data = self.conn.recv(1024)
-            if not data:
-                break
-            self.conn.sendall(f'{time.time()} {data.decode()}'.encode())
+            self.conn, addr = self.s.accept()
+            print(f'Csatlakozott: {addr}')
+
+            # Időküldés a kliensnek
+            while True:
+                data = self.conn.recv(1024)
+                if not data:
+                    break
+                self.conn.sendall(f'{time.time()} {data.decode()}'.encode())
