@@ -1,5 +1,8 @@
+import base64
+import datetime
 import os
 import socket
+import sys
 import time
 
 
@@ -30,4 +33,27 @@ class TimeClient:
 
     def set_time(self, current_time):
         self.servertime = f'Kapott idő: {current_time}'
+        if sys.platform == "win32":
+            self._set_time_win32(current_time)
+        else:
+            self._set_time_linux(current_time)
+
+    def _set_time_linux(self, current_time):
         os.system(f'sudo date -s @{int(current_time)}; date -u -s "$(date -u +"%Y-%m-%d %H:%M:%S") GMT"')
+
+    def _set_time_win32(self, current_time):
+        local_time = datetime.datetime.fromtimestamp(current_time).strftime('%Y-%m-%d %H:%M:%S')
+        inner_script = f"Set-Date -Date '{local_time}'"
+        inner_encoded = self._encode_powershell_command(inner_script)
+        # Start-Process -Verb RunAs UAC-jóváhagyást kér, nem kell hozzá, hogy
+        # az egész alkalmazás eleve rendszergazdaként fusson (sudo megfelelője).
+        outer_script = (
+            "Start-Process powershell -Verb RunAs -Wait -ArgumentList "
+            f"'-NoProfile','-EncodedCommand','{inner_encoded}'"
+        )
+        outer_encoded = self._encode_powershell_command(outer_script)
+        os.system(f'powershell -NoProfile -EncodedCommand {outer_encoded}')
+
+    @staticmethod
+    def _encode_powershell_command(script):
+        return base64.b64encode(script.encode('utf-16-le')).decode('ascii')
