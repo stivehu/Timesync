@@ -7,6 +7,8 @@ import time
 
 
 class TimeClient:
+    last_synced_at = None
+
     def __init__(self, host='localhost', port=99):
         self.HOST = host
         self.PORT = port
@@ -28,6 +30,7 @@ class TimeClient:
 
             current_time = response_time + network_delay
             self.set_time(current_time)
+            TimeClient.last_synced_at = datetime.datetime.now()
         except ConnectionRefusedError:
             self.error = "Connection Refused Error"
 
