@@ -2,6 +2,10 @@
 
 
 import argparse
+import os
+
+# környezeti változóban, nem argumentumban: a parancssor a `ps` kimenetében mindenkinek látszik
+PASSWORD_ENVIRONMENT_VARIABLE = 'TIMESYNC_PASSWORD'
 
 
 def parse_arguments():
@@ -14,6 +18,7 @@ def parse_arguments():
 
 if __name__ == "__main__":
     args = parse_arguments()
+    password = os.environ.get(PASSWORD_ENVIRONMENT_VARIABLE, '')
     if args.type == 'client':
         # Kliens működés
         if not (args.host and args.port):
@@ -21,12 +26,17 @@ if __name__ == "__main__":
         else:
             from src.TimeClient import TimeClient
 
-            timeClient = TimeClient(args.host, args.port)
+            timeClient = TimeClient(args.host, args.port, password)
             timeClient.run()
+            if timeClient.error:
+                print(timeClient.error)
     elif args.type == 'server':
         from src.TimeServer import TimeServer
 
-        timeServer = TimeServer(args.host, args.port)
-        timeServer.run()
+        if not password:
+            print(f'A közös jelszót a {PASSWORD_ENVIRONMENT_VARIABLE} környezeti változóban kell megadni.')
+        else:
+            timeServer = TimeServer(args.host, args.port, password)
+            timeServer.run()
     else:
         print('Nem megfelelő opció. Az opciók: --type [client, server] --host [IP-cím] --port [szám]')
