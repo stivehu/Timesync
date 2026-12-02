@@ -40,8 +40,8 @@ class TimeClient:
         except OSError as error:
             # pl. elgépelt cím, nem elérhető hálózat, timeout
             self.error = "Connection error: %s" % error
-        except ValueError:
-            # a szerver válasz nélkül bontotta a kapcsolatot
+        except (ValueError, OverflowError):
+            # a szerver válasz nélkül bontotta a kapcsolatot, vagy nem véges időt küldött (pl. "inf")
             self.error = "Invalid answer from the time server"
 
     def set_time(self, current_time):
