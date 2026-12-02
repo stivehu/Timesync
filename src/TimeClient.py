@@ -5,6 +5,9 @@ import socket
 import sys
 import time
 
+# a szinkron a GUI szálon fut: nem válaszoló időszerver ne fagyassza le az ablakot
+CONNECTION_TIMEOUT_SECONDS = 3
+
 
 class TimeClient:
     last_synced_at = None
@@ -18,6 +21,7 @@ class TimeClient:
         try:
             # Kliens socket inicializálása
             self.s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            self.s.settimeout(CONNECTION_TIMEOUT_SECONDS)
             self.s.connect((self.HOST, self.PORT))
             request_time = time.time()
             self.s.sendall(str(request_time).encode())
@@ -33,6 +37,12 @@ class TimeClient:
             TimeClient.last_synced_at = datetime.datetime.now()
         except ConnectionRefusedError:
             self.error = "Connection Refused Error"
+        except OSError as error:
+            # pl. elgépelt cím, nem elérhető hálózat, timeout
+            self.error = "Connection error: %s" % error
+        except ValueError:
+            # a szerver válasz nélkül bontotta a kapcsolatot
+            self.error = "Invalid answer from the time server"
 
     def set_time(self, current_time):
         self.servertime = f'Kapott idő: {current_time}'
